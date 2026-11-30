@@ -116,6 +116,13 @@ public class MeteoFragment extends Fragment {
         binding.buttonActualiser.setOnClickListener(
                 v -> viewModel.actualiser());
 
+        // Bouton Avis : ouvrir l'écran "Avis sur la séance"
+        binding.buttonAvis.setOnClickListener(v -> {
+            NavDirections action =
+                    MeteoFragmentDirections.actionMeteoFragmentToAvisFragment();
+            NavHostFragment.findNavController(this).navigate(action);
+        });
+
         binding.buttonDetails.setOnClickListener(v -> {
             // Pas encore de données (chargement en cours ou erreur réseau) : on ne navigue pas
             Weather meteo = viewModel.getMeteo().getValue();
