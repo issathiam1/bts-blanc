@@ -7,6 +7,7 @@ import androidx.lifecycle.MutableLiveData;
 
 import com.example.mvvm_note.BuildConfig;
 import com.example.mvvm_note.data.api.OpenWeatherService;
+import com.example.mvvm_note.data.model.airPollution.AirPollution;
 import com.example.mvvm_note.data.model.Forecast;
 import com.example.mvvm_note.data.model.Weather;
 
@@ -26,6 +27,8 @@ public class MeteoRepository {
             new MutableLiveData<>();
     private final MutableLiveData<Forecast> previsions =
             new MutableLiveData<>();
+    private final MutableLiveData<AirPollution> qualiteAir =
+            new MutableLiveData<>();
 
     private final MutableLiveData<String> erreur =
             new MutableLiveData<>();
@@ -41,6 +44,10 @@ public class MeteoRepository {
 
     public LiveData<Forecast> getPrevisions() {
         return previsions;
+    }
+
+    public LiveData<AirPollution> getQualiteAir() {
+        return qualiteAir;
     }
     public LiveData<String> getErreur() {
         return erreur;
@@ -80,6 +87,7 @@ public class MeteoRepository {
     }
 
     public void previsionsCinqJours(double lat, double lon) {
+
         // 1. Préparer la requête
         Call<Forecast> call = service.getForecastFiveDays(
                 lat, lon, BuildConfig.OWM_API_KEY, "metric", "fr");
@@ -104,6 +112,36 @@ public class MeteoRepository {
             // dépassé, JSON qui ne correspond pas aux classes...
             @Override
             public void onFailure(Call<Forecast> call,
+                                  Throwable t) {
+                erreur.setValue("Échec réseau : " + t.getMessage());
+            }
+        });
+    }
+
+    // Qualité de l'air actuelle : GET air_pollution?lat=...&lon=...&appid=...
+    // Pas de units ni lang : concentrations toujours en µg/m³, indice 1 à 5.
+    public void chargerQualiteAir(double lat, double lon) {
+        // 1. Préparer la requête
+        Call<AirPollution> call = service.getAirPollution(
+                lat, lon, BuildConfig.OWM_API_KEY);
+
+        // 2. L'envoyer en arrière-plan. Retrofit rappellera onResponse
+        //    ou onFailure, sur le thread principal, à l'arrivée.
+        call.enqueue(new Callback<AirPollution>() {
+
+            @Override
+            public void onResponse(Call<AirPollution> call,
+                                   Response<AirPollution> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    qualiteAir.setValue(response.body());
+                    erreur.setValue(null);
+                } else {
+                    erreur.setValue("" + response.code());
+                }
+            }
+
+            @Override
+            public void onFailure(Call<AirPollution> call,
                                   Throwable t) {
                 erreur.setValue("Échec réseau : " + t.getMessage());
             }

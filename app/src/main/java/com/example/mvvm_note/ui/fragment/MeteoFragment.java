@@ -17,6 +17,8 @@ import com.example.mvvm_note.data.model.Weather;
 import com.example.mvvm_note.databinding.FragmentMeteoBinding;
 import com.example.mvvm_note.viewmodel.MeteoViewModel;
 
+import java.util.Locale;
+
 import dagger.hilt.android.AndroidEntryPoint;
 
 @AndroidEntryPoint
@@ -61,6 +63,48 @@ public class MeteoFragment extends Fragment {
             }
 
         });
+
+        viewModel.getQualiteAir().observe(getViewLifecycleOwner(), air -> {
+            // Si la liste est vide, on ne fait rien (évite un crash)
+            if (air == null || air.getList() == null
+                    || air.getList().isEmpty()) {
+                return;
+            }
+
+            int aqi = air.getList().get(0).getMain().getAqi();
+            double pm25 = air.getList().get(0).getComponents().getPm25();
+
+            String libelle = "Inconnu";
+            if (aqi == 1) {
+                libelle = "Bon";
+            } else if (aqi == 2) {
+                libelle = "Correct";
+            } else if (aqi == 3) {
+                libelle = "Modéré";
+            } else if (aqi == 4) {
+                libelle = "Médiocre";
+            } else if (aqi == 5) {
+                libelle = "Très mauvais";
+            }
+
+            String concentration = String.format(Locale.FRANCE,
+                    "%.1f µg/m³", pm25);
+
+            binding.textQualiteAir.setText(
+                    libelle + " — PM2,5 : " + concentration);
+        });
+
+
+
+
+
+
+
+
+
+
+
+
 
         // Erreur : on affiche le message, ou on le masque (null)
         viewModel.getErreur().observe(getViewLifecycleOwner(), msg -> {
